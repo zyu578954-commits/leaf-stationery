@@ -1,0 +1,11 @@
+node_modules/
+data/
+.env
+*.sqlite*
+*.eml
+output/
+*.log
+
+.openai/
+dist/
+drizzle/

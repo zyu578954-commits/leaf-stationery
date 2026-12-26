@@ -1,0 +1,32 @@
+// 将共享业务模块和前端打包成无第三方依赖的 Worker。
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
+const read=p=>readFileSync(p,'utf8')
+const assets={}
+for(const file of ['index.html','app.js','art.js','style.css']){
+  assets[file==='index.html'?'/':'/'+file]=[read('public/'+file),file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html']
+}
+const code=read('api.mjs').replace('export async function handle','async function handle')
+mkdirSync('dist/server',{recursive:true})
+mkdirSync('dist/.openai/drizzle',{recursive:true})
+mkdirSync('drizzle',{recursive:true})
+copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
+const schema=read('schema.sql').replace(/^PRAGMA.*$/gm,'').trim().split(/;\s*(?=CREATE)/).join(';\n--> statement-breakpoint\n')
+writeFileSync('drizzle/0000_leaf.sql',schema)
+copyFileSync('drizzle/0000_leaf.sql','dist/.openai/drizzle/0000_leaf.sql')
+writeFileSync('dist/server/index.js',code+'\nconst assets='+JSON.stringify(assets)+';\nconst seed='+read('seed.json')+`;
+export default {async fetch(request,env){
+  const path=new URL(request.url).pathname
+  if(Object.hasOwn(assets,path)){
+    const [value,mime]=assets[path]
+    return new Response(value,{headers:{'Content-Type':mime+'; charset=utf-8','X-Content-Type-Options':'nosniff'}})
+  }
+  if(!path.startsWith('/api/')) return new Response('Not found',{status:404})
+  async function deliver(message){
+    if(!env.MAIL_URL || !env.MAIL_TOKEN) return '站内预览'
+    const res=await fetch(env.MAIL_URL,{method:'POST',headers:{Authorization:'Bearer '+env.MAIL_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({...message,from:env.MAIL_FROM})})
+    if(!res.ok) throw Error('邮件接口未接受请求')
+    return '已提交邮件服务'
+  }
+  return handle(request,env.DB,env,seed,deliver)
+}}
+`)
