@@ -42,7 +42,15 @@ export async function handle(req, db, env, seed, sendMail) {
       await batch([
         ['INSERT OR IGNORE INTO users(email,name,hash,role) VALUES(?,?,?,?)','admin@leaf.test','店长',await passwordHash(env.ADMIN_PASSWORD),'admin'],
         ['INSERT OR IGNORE INTO users(email,name,hash,role) VALUES(?,?,?,?)','buyer@leaf.test','小叶',await passwordHash(env.BUYER_PASSWORD),'buyer'],
-        ...seed.map((p,i)=>['INSERT OR IGNORE INTO products(id,name,category,note,art,price,stock) VALUES(?,?,?,?,?,?,?)',i+1,...p])
+        ...seed.slice(0,8).map((p,i)=>['INSERT OR IGNORE INTO products(id,name,category,note,art,price,stock) VALUES(?,?,?,?,?,?,?)',i+1,...p])
+      ])
+    }
+    // 新旧数据库共用同一批增量数据。由数据库分配新 ID，保留原库存、订单及店长自建商品。
+    if(get && path==='store' && !await one('SELECT version FROM catalog_versions WHERE version=2')){
+      await batch([
+        ...seed.slice(8).map(p=>[`INSERT INTO products(name,category,note,art,price,stock)
+          SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM catalog_versions WHERE version=2)`,...p]),
+        ['INSERT OR IGNORE INTO catalog_versions VALUES(2)']
       ])
     }
     const token=(req.headers.get('cookie')||'').match(/(?:^|;\s*)leaf=([a-f0-9]{32})(?:;|$)/)?.[1]||''
@@ -51,7 +59,11 @@ export async function handle(req, db, env, seed, sendMail) {
       WHERE s.token=? AND s.expires>? AND u.active=1`,token,Date.now())
     const admin=u?.role==='admin', uid=u?.id
     const event=(action,detail)=>['INSERT INTO events(uid,action,detail) VALUES(?,?,?)',uid,action,detail]
-    if (get && path==='store') return response({user:u,products:await all('SELECT * FROM products WHERE active=1'),cart:u?await all(cartSQL,uid):[]})
+    if (get && path==='store') return response({
+      user:u,products:await all('SELECT * FROM products WHERE active=1 ORDER BY id'),
+      cart:u?await all(cartSQL,uid):[],categories:[...new Set(seed.map(row=>row[1]))],
+      photos:admin?seed.map(([name,category,,key])=>({name,category,key})):undefined
+    })
     if (!get && ['login','register'].includes(path)) {
       const email=requireValue(b.email,100).toLowerCase(), pw=requireValue(b.password,128)
       if (!/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email) || pw.length<8) fail('请输入有效邮箱和至少 8 位密码')

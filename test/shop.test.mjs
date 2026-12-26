@@ -30,11 +30,24 @@ const account={email:'new@example.test',name:'读者',password:'example-123'}
 const buy=(c,total,status)=>c('checkout',{total,address:'东区自提点'},status)
 let id,p
 test('注册、重复注册、退出与重新登录',async()=>{
- assert.equal((await a('store')).products.length,8)
+ assert.equal((await a('store')).products.length,32)
  await a('register',account);await b('register',account,409);await a('logout',{})
  await a('orders',null,401);await a('login',{...account,password:'wrong-password'},401)
  await a('login',account);await b('login',{email:'buyer@leaf.test',password:'customer-test'})
  await m('login',{email:'admin@leaf.test',password:'manager-test'})
+})
+test('8 类商品各 4 款，照片可用，重复加载不重复上架',async()=>{
+ const {products,categories,photos}=await m('store')
+ assert.equal(categories.length,8)
+ assert.equal(photos.length,32)
+ assert.equal(new Set(products.map(p=>p.art)).size,32)
+ for(const cat of categories)assert.equal(products.filter(p=>p.category===cat).length,4)
+ for(const key of ['hero',...photos.map(p=>p.key)]){
+   const res=await fetch('http://127.0.0.1:'+port+'/photos/'+key+'.webp')
+   assert.equal(res.headers.get('content-type'),'image/webp')
+   assert.equal(Buffer.from(await res.arrayBuffer()).toString('ascii',8,12),'WEBP')
+ }
+ assert.equal((await b('store')).products.length,32)
 })
 test('权限隔离、越界数量与商品新增修改',async()=>{
  await a('dashboard',null,403);await b('delete',{id:1},403)

@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS catalog_versions(version INTEGER PRIMARY KEY);

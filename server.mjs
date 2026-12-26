@@ -11,6 +11,7 @@ const folder=env.DATA_DIR||'data'
 mkdirSync(folder,{recursive:true})
 const sqlite=new DatabaseSync(join(folder,'shop.sqlite'))
 sqlite.exec(read('schema.sql'))
+sqlite.exec(read('catalog.sql'))
 // 与云端 D1 的 prepare / batch 接口对齐，以相同事务语义运行集成测试。
 function statement(query,params=[]) {
   const s=sqlite.prepare(query)
@@ -43,11 +44,16 @@ if(host==='127.0.0.1' && env.NODE_ENV!=='production'){
   env.BUYER_PASSWORD||='LeafBuyer!27'
 }
 if(!env.ADMIN_PASSWORD||!env.BUYER_PASSWORD) throw Error('需要设置 ADMIN_PASSWORD 和 BUYER_PASSWORD')
-const assets={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript','/art.js':'text/javascript'}
+const assets={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript'}
+const photos=new Set(['hero',...seed.map(row=>row[3])].map(key=>'/photos/'+key+'.webp'))
 createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://'+req.headers.host)
     res.setHeader('X-Content-Type-Options','nosniff')
+    if(photos.has(url.pathname)){
+      res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'})
+      return res.end(readFileSync(new URL('public'+url.pathname,import.meta.url)))
+    }
     if(Object.hasOwn(assets,url.pathname)){
       res.setHeader('Content-Type',assets[url.pathname]+'; charset=utf-8')
       return res.end(read('public'+(url.pathname==='/'?'/index.html':url.pathname)))

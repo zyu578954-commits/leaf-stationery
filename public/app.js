@@ -8,7 +8,12 @@ const icon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 const btn=(k,t,cls='',v='',extra='')=>`<button type="button" data-k="${k}" data-v="${safe(v)}" class="${cls}" ${extra}>${t}</button>`
 const field=(label,key,value='',options='')=>`<label>${label}<input name="${key}" value="${safe(value)}" required ${options}></label>`
 const admin=()=>user?.role==='admin'
-const cats=['纸本','书写','贴纸','收纳']
+let cats=[],photos=[],sorting='featured',stockOnly=false
+const categoryTitle={'纸本':'纸本手账','书写':'书写工具','贴纸':'贴纸信笺','收纳':'文具收纳','绘画':'绘画材料','办公':'办公工具','数码':'数码配件','生活':'桌面生活'}
+const picture=(key,alt='',lazy=false)=>`<img src="/photos/${encodeURIComponent(key)}.webp" width="720" height="540" alt="${safe(alt)}" class="photo" decoding="async" ${lazy?'loading="lazy"':''}>`
+const featured=['book','pen','watercolor','lamp','tape','case','keyboard','diary','cup','pencil','tote','headphone']
+const rank=key=>{const i=featured.indexOf(key);return i<0?featured.length:i}
+
 const product=id=>products.find(p=>p.id===+id)
 const qty=id=>cart.find(p=>p.id===+id)?.qty||0
 const total=()=>cart.reduce((s,p)=>s+p.price*p.qty,0)
@@ -40,30 +45,45 @@ function login(register=false){
 }
 function header(){
  const nav=admin()?{dashboard:'销售报表',manage:'商品管理',orders:'订单管理',customers:'客户管理'}:{store:'文具商店',orders:'我的订单'}
- $('nav').innerHTML=btn('home','<svg width="36" height="36" viewBox="0 0 36 36"><path fill="#174ab4" d="M2 16Q2 2 16 2v16q0 12-14 14zM20 16Q20 2 34 2v16q0 12-14 14z"/></svg>一叶文具','brand')+
+ $('nav').innerHTML=btn('home','<svg width="36" height="36" viewBox="0 0 36 36"><path fill="currentColor" d="M3 28C-1 9 17 3 33 2C32 23 24 36 7 31L26 10Z"/></svg>一叶文具','brand')+
  '<div class="nav">'+Object.entries(nav).map(([k,t])=>btn('nav',t,k===page?'active':'',k)).join('')+'</div><div class="account">'+
  (user?`<span>${safe(user.name)}</span>`+btn('logout','退出'):btn('login',icon('person')+' 登录'))+
  (admin()?'':btn('nav',icon('bag')+' 购物车 <b>'+cart.reduce((s,p)=>s+p.qty,0)+'</b>','primary','cart'))+'</div>'
 }
 function grid(){
- const list=products.filter(p=>(category==='全部'||category===p.category)&&[p.name,p.category,p.note].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
- $('#list').innerHTML=list.map(p=>`<article>
- ${btn('view',picture(p.art)+`<strong>${safe(p.name)}</strong><small>${safe(p.note)}</small>`,'pic',p.id)}
+ const q=query.trim().toLowerCase()
+ const list=products.filter(p=>(category==='全部'||category===p.category)&&(!stockOnly||p.stock>0)&&
+   [p.name,p.category,categoryTitle[p.category],p.note].join(' ').toLowerCase().includes(q))
+ list.sort(({asc:(a,b)=>a.price-b.price,desc:(a,b)=>b.price-a.price,recent:(a,b)=>b.id-a.id,
+   featured:(a,b)=>rank(a.art)-rank(b.art)})[sorting])
+ $('#results').textContent=list.length+' 款'
+ $('#list').innerHTML=list.map((p,i)=>`<article>
+ ${btn('view',`<span class="frame">${picture(p.art,'',i>=8)}</span><strong>${safe(p.name)}</strong><small>${safe(p.note)}</small>`,'pic',p.id)}
  <div class="row"><b class="price">${money(p.price)}</b>${btn('add',p.stock?icon('plus'):'售罄','add',p.id,`aria-label="加入购物车 ${safe(p.name)}" ${p.stock?'':'disabled'}`)}</div>
- </article>`).join('')||empty('没有找到相关文具，请试试其他关键词。')
+ </article>`).join('')||empty('没有匹配的商品。'+btn('clear','重置筛选','link'))
 }
 function store(){
+ const categories=['全部',...cats].map(x=>{
+   const count=x==='全部'?products.length:products.filter(p=>p.category===x).length
+   return btn('category',`${categoryTitle[x]||x}<span>${count}</span>`,x===category?'on':'',x,`aria-pressed="${x===category}"`)
+ }).join('')
  $('main').innerHTML=`<section class="hero"><div class="copy"><b>LEAF　 /　 STATIONERY</b>
- <h1>写下日常灵感<span>。</span></h1><p>从一页纸开始，收集生活里的小事。</p>
- ${btn('view','探索海岸系列','primary',products.find(p=>p.art==='book')?.id||products[0]?.id||0)}</div>${picture('book',true)}</section>
- <div class="shopHead"><h2>精选文具</h2>${tabs(['全部',...cats],category,'category')}
- <div class="search">${icon('search')}<input id="query" aria-label="搜索文具" placeholder="搜索名称或规格" value="${safe(query)}"></div></div><div class="grid" id="list"></div>`
+ <h1>写下日常灵感</h1><p>从随身手账到桌面好物，给学习添一点新意。</p>
+ ${btn('explore','选购纸本手账','primary','纸本')}</div></section>
+ <section id="catalog"><div class="shopHead"><h2>精选好物</h2><span id="results" aria-live="polite"></span>
+ <div class="search">${icon('search')}<input id="query" type="search" aria-label="搜索商品" placeholder="搜索名称或规格" value="${safe(query)}"></div>
+ <label class="available"><input type="checkbox" id="stock" ${stockOnly?'checked':''}>仅看有货</label>
+ <select id="sort" aria-label="商品排序"><option value="featured">推荐排序</option><option value="recent">最新上架</option><option value="asc">价格从低到高</option><option value="desc">价格从高到低</option></select></div>
+ <div class="categories" aria-label="商品分类">${categories}</div><div class="grid" id="list"></div></section>`
  $('#query').oninput=e=>{query=e.target.value;grid()}
+ $('#sort').value=sorting
+ $('#sort').onchange=e=>{sorting=e.target.value;grid()}
+ $('#stock').onchange=e=>{stockOnly=e.target.checked;grid()}
  grid()
 }
 function basket(){
  return `<h1>购物车</h1>`+(cart.length?`<div class="panel">${cart.map(p=>`<div class="line">
- ${picture(p.art)}<div class="grow"><strong>${safe(p.name)}</strong><small>${money(p.price)}　库存 ${p.stock}</small></div>
+ ${picture(p.art,p.name)}<div class="grow"><strong>${safe(p.name)}</strong><small>${money(p.price)}　库存 ${p.stock}</small></div>
  <div class="step">${btn('minus','−','',p.id)}<b>${p.qty}</b>${btn('add','+','',p.id)}</div>
  <b>${money(p.qty*p.price)}</b>${btn('remove','移除','link',p.id)}</div>`).join('')}</div>
  <form class="panel" id="checkout">${field('收货地点（仅填写虚构地点）','address','','maxlength="100" placeholder="例如 一叶校园东区自提点"')}
@@ -87,7 +107,7 @@ function table(labels,rows){
 }
 function management(){
  if(page==='manage')return '<div class="row"><h1>商品管理</h1>'+btn('edit','新增商品','primary')+'</div>'+
- table(['商品','分类','售价','库存','操作'],products.map(p=>[safe(p.name),p.category,money(p.price),p.stock,btn('edit','编辑','link',p.id)+btn('delete','删除','danger',p.id)]))
+ table(['商品','分类','售价','库存','操作'],products.map(p=>[`<div class="adminProduct">${picture(p.art,'',true)}${safe(p.name)}</div>`,categoryTitle[p.category]||safe(p.category),money(p.price),p.stock,btn('edit','编辑','link',p.id)+btn('delete','删除','danger',p.id)]))
  const {customers,sales,totals,events}=stats
  if(page==='customers')return '<h1>客户管理</h1>'+table(['顾客','邮箱','购买次数','消费金额','操作'],customers.map(c=>[safe(c.name),safe(c.email),c.purchases,money(c.spent),btn('logs','日志','link',c.id)+btn('toggle',c.active?'停用':'启用',c.active?'danger':'link',c.id)]))+
  '<div class="row"><h2>客户日志</h2>'+btn('logs',selected?'查看全部':'最近 500 条','link',0)+'</div>'+
@@ -100,12 +120,17 @@ function editor(p){
  const select=(label,key,list)=>`<label>${label}<select name="${key}">${list.map(([v,t])=>`<option value="${v}" ${v===p?.[key]?'selected':''}>${t}</option>`).join('')}</select></label>`
  popup(`<h2>${p?'编辑':'新增'}商品</h2><form id="product" data-id="${p?.id||0}">
  ${field('商品名称','name',p?.name,'maxlength="30"')}${field('规格','note',p?.note,'maxlength="60"')}
- <div class="row">${select('分类','category',cats.map(x=>[x,x]))}${select('插图','art',Object.keys(art).map((x,i)=>[x,['线圈本','按动笔','胶带','笔袋','便签','铅笔','索引贴','文件夹'][i]]))}</div>
+ <div class="row">${select('分类','category',cats.map(x=>[x,categoryTitle[x]||x]))}${select('商品照片','art',photos.map(x=>[x.key,x.name]))}</div>
  <div class="row">${field('价格（元）','price',p?p.price/100:'','type="number" step=".01" min=".01" max="100000"')}${field('库存','stock',p?.stock,'type="number" min="0" max="99999"')}</div>
- <button class="primary">保存商品</button></form>`)
+ <div id="preview"></div><button class="primary">保存商品</button></form>`)
+ const photo=$('[name="art"]'),group=$('[name="category"]')
+ const preview=()=>{$('#preview').innerHTML=picture(photo.value,'所选商品照片')}
+ group.onchange=()=>{photo.value=photos.find(x=>x.category===group.value).key;preview()}
+ photo.onchange=preview
+ preview()
 }
 async function refresh(next=page){
- ;({user,products,cart}=await api('store'))
+ ;({user,products,cart,categories:cats,photos}=await api('store'))
  if(!user&&next!=='store'){next='store';login()}
  if(admin()&&['store','cart'].includes(next))next='dashboard'
  page=next
@@ -146,14 +171,22 @@ document.addEventListener('click',async e=>{
    if(k==='close')return modal.close()
    if(k==='register'||k==='login')return login(k==='register')
    if(k==='logout'){await api('logout',{});selected=0;return await refresh('store')}
-   if(k==='nav'||k==='home'){filter='全部';category='全部';query='';await refresh(v||'store');window.scrollTo(0,0);return}
-   if(k==='category'){category=v;store();return}
+   if(k==='nav'||k==='home'){filter='全部';category='全部';query='';stockOnly=false;sorting='featured';await refresh(v||'store');window.scrollTo(0,0);return}
+   if(k==='category'){
+     category=v
+     document.querySelectorAll('.categories button').forEach(b=>{b.classList.toggle('on',b===el);b.setAttribute('aria-pressed',b===el)})
+     grid();return
+   }
+   if(k==='explore'||k==='clear'){
+     category=v||'全部';query='';stockOnly=false;sorting='featured';store()
+     $('#catalog').scrollIntoView({block:'start'});return
+   }
    if(k==='filter'){filter=v;$('main').innerHTML=historyPage();return}
    if(k==='logs'){selected=id;$('main').innerHTML=management();return}
    if(k==='view'){
      if(!p)return toast('商品已下架')
      if(user)await api('view',{id})
-     return popup(picture(p.art)+`<h2>${safe(p.name)}</h2><p>${safe(p.note)}　·　库存 ${p.stock}</p><div class="row"><strong>${money(p.price)}</strong>${btn('add','加入购物车','primary',id,p.stock?'':'disabled')}</div>`)
+     return popup(picture(p.art,p.name)+`<h2>${safe(p.name)}</h2><p>${safe(p.note)}　·　库存 ${p.stock}</p><div class="row"><strong>${money(p.price)}</strong>${btn('add','加入购物车','primary',id,p.stock?'':'disabled')}</div>`)
    }
    if(['minus','add','remove'].includes(k)){
      if(!user)return login()
