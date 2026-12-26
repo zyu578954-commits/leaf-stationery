@@ -45,7 +45,7 @@ if(host==='127.0.0.1' && env.NODE_ENV!=='production'){
 }
 if(!env.ADMIN_PASSWORD||!env.BUYER_PASSWORD) throw Error('需要设置 ADMIN_PASSWORD 和 BUYER_PASSWORD')
 const assets={'/':'text/html','/style.css':'text/css','/app.js':'text/javascript'}
-const photos=new Set(['hero',...seed.map(row=>row[3])].map(key=>'/photos/'+key+'.webp'))
+const photos=new Set(['hero','letter','studio',...seed.map(row=>row[3])].map(key=>'/photos/'+key+'.webp'))
 createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://'+req.headers.host)

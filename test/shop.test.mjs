@@ -42,7 +42,7 @@ test('8 类商品各 4 款，照片可用，重复加载不重复上架',async()
  assert.equal(photos.length,32)
  assert.equal(new Set(products.map(p=>p.art)).size,32)
  for(const cat of categories)assert.equal(products.filter(p=>p.category===cat).length,4)
- for(const key of ['hero',...photos.map(p=>p.key)]){
+ for(const key of ['hero','letter','studio',...photos.map(p=>p.key)]){
    const res=await fetch('http://127.0.0.1:'+port+'/photos/'+key+'.webp')
    assert.equal(res.headers.get('content-type'),'image/webp')
    assert.equal(Buffer.from(await res.arrayBuffer()).toString('ascii',8,12),'WEBP')

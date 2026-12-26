@@ -6,6 +6,10 @@
 
 ## 选购与商品照片
 
+首页展示三组实拍专题、分类入口和八款精选商品。全部商品页支持组合筛选，新品页按编号取最近上架的 12 款。商品卡可直接加购，详情可调整数量，访客点击加购后在登录成功时继续该操作。收藏只存在当前浏览器的 localStorage，访客与各账号分开保存。
+
+布局参考 [Shopify Dawn 的精选系列](https://github.com/Shopify/dawn/blob/main/sections/featured-collection.liquid) 和 [Next.js Commerce 的商品页](https://github.com/vercel/commerce/blob/main/app/product/%5Bhandle%5D/page.tsx)，采用响应式网格与图文分栏，自行实现交互和配色。
+
 商店有 32 款初始商品，覆盖纸本手账、书写工具、贴纸信笺、文具收纳、绘画材料、办公工具、数码配件和桌面生活。可组合使用分类、关键词、仅看有货和价格排序。管理端编辑时可以预览和更换商品照片。
 
 照片来自 Pexels，原图和许可见 [摄影素材清单](PHOTOS.md)。本地和云端均从本站加载 WebP 图片。升级已有数据库时按目录版本追加 24 款新品，保留已有商品、库存、顾客与订单。

@@ -36,4 +36,6 @@
 | cup.webp | 白瓷早餐杯 | [Pexels 4857842](https://www.pexels.com/photo/white-ceramic-mug-with-coffee-4857842/) |
 | plant.webp | 小景多肉盆栽 | [Pexels 32513154](https://www.pexels.com/photo/minimalist-office-succulent-in-white-pot-32513154/) |
 | bottle.webp | 晨行保温杯 | [Pexels 3887709](https://www.pexels.com/photo/stainless-steel-vacuum-flask-on-table-3887709/) |
-| hero.webp | 商店横幅 | [Pexels 38840588](https://www.pexels.com/photo/stationery-essentials-with-notebook-and-rings-on-desk-38840588/) |
+| hero.webp | 纸本手账专题 | [Pexels 5088019](https://www.pexels.com/photo/spiral-notebook-pencils-and-paper-clips-flatlay-5088019/) |
+| letter.webp | 贴纸信笺专题 | [Pexels 5717407](https://www.pexels.com/photo/white-and-brown-envelopes-near-the-notebook-5717407/) |
+| studio.webp | 绘画材料专题 | [Pexels 6978731](https://www.pexels.com/photo/close-up-shot-of-art-materials-on-a-blue-surface-6978731/) |

@@ -6,7 +6,7 @@ for(const file of ['index.html','app.js','style.css']){
   assets[file==='index.html'?'/':'/'+file]=[read('public/'+file),file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html']
 }
 const photos={}
-for(const key of ['hero',...JSON.parse(read('seed.json')).map(row=>row[3])]){
+for(const key of ['hero','letter','studio',...JSON.parse(read('seed.json')).map(row=>row[3])]){
   const path='/photos/'+key+'.webp'
   photos[path]=readFileSync('public'+path).toString('base64')
 }
